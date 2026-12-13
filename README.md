@@ -436,67 +436,77 @@ Once the backend is running, open:
 
 ```text
 Coffee-prediction-clean/
-│
-├── main.py
-├── database.py
-├── requirements.txt
-├── README.md
-│
-├── src/
-│   ├── inference.py
-│   ├── maturity_module.py
-│   ├── yield_module.py
-│   ├── soil_fusion_model.py
-│   ├── soil_service.py
-│   ├── weather_service.py
-│   ├── root_health_explainer.py
-│   ├── yield_explainer.py
-│   ├── dynamic_explainer.py
-│   ├── comparative_explainer.py
-│   ├── analytics_service.py
-│   ├── batch_service.py
-│   └── csv_storage.py
-│
-├── frontend/
-│
-├── models/
-│   ├── yolo/
-│   │   └── best.pt
-│   ├── effnet/
-│   │   ├── classification_report.txt
-│   │   ├── confusion_matrix.png
-│   │   ├── training_curves.png
-│   │   └── effnet/
-│   │       └── best.pth
-│   ├── soil_fusion/
-│   │   ├── classification_report.txt
-│   │   ├── comparison_chart.png
-│   │   ├── comparison_report.json
-│   │   ├── confusion_matrix.png
-│   │   └── soil_fusion_best.pth
-│   └── yield/
-│       ├── feature_names.joblib
-│       └── yield_model.joblib
-│
-├── data/
-│
-├── docs/
-│   └── images/
-│       ├── coffee-ai-banner.webp
-│       ├── Backend_endpoints.webp
-│       ├── Comparision_yield_prediction.webp
-│       ├── environmental-data.webp
-│       ├── maturity_prediction.webp
-│       └── yield_prediction.webp
-│
-├── train_yield_model.py
-└── train_multimodal_yield.py
-```
-
-This is a high-level representation of the relevant application and model assets. Additional datasets, configuration files, and supporting modules are present in the repository.
-
----
-
+?
+??? main.py
+??? database.py
+??? requirements.txt
+??? README.md
+??? QA_SYSTEM.md
+??? run.bat
+?
+??? datasets/
+?   ??? classification/
+?   ?   ??? train/
+?   ?   ??? valid/
+?   ?   ??? test/
+?   ?
+?   ??? detection/
+?       ??? train/
+?       ??? valid/
+?       ??? test/
+?       ??? data.yaml
+?       ??? data_3cls.yaml
+?       ??? README.dataset.txt
+?
+??? src/
+?   ??? inference.py
+?   ??? maturity_module.py
+?   ??? yield_module.py
+?   ??? soil_fusion_model.py
+?   ??? soil_service.py
+?   ??? weather_service.py
+?   ??? root_health_explainer.py
+?   ??? yield_explainer.py
+?   ??? dynamic_explainer.py
+?   ??? comparative_explainer.py
+?   ??? analytics_service.py
+?   ??? batch_service.py
+?   ??? csv_storage.py
+?   ??? dataset_utils.py
+?   ??? train_effnet.py
+?   ??? train_yolo.py
+?   ??? train_soil_fusion.py
+?
+??? frontend/
+?
+??? models/
+?   ??? yolo/
+?   ??? effnet/
+?   ??? soil_fusion/
+?   ??? yield/
+?
+??? tests/
+?   ??? test_soil.py
+?   ??? test_yield.py
+?   ??? test_yield_api.py
+?
+??? scripts/
+?   ??? api_smoke_test.py
+?   ??? generate_placeholders.py
+?   ??? train_multimodal_yield.py
+?   ??? train_yield_model.py
+?
+??? data/
+??? docs/
+?   ??? images/
+?       ??? coffee-ai-banner.webp
+?       ??? Backend_endpoints.webp
+?       ??? Comparision_yield_prediction.webp
+?       ??? environmental-data.webp
+?       ??? maturity_prediction.webp
+?       ??? yield_prediction.webp
+?
+??? uploads/
 ## 11. Getting Started
 
 ### Prerequisites

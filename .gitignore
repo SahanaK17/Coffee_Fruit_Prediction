@@ -1,19 +1,22 @@
-# Environments
+﻿# Environment and secrets
 .env
+.env.*
+!.env.example
+secrets.json
 .venv/
 venv/
 env/
 ENV/
-env.bak/
-venv.bak/
 
-# Byte-compiled / optimized / DLL files
+# Python generated files
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Pytest
+# Testing and coverage
 .pytest_cache/
+.coverage
+htmlcov/
 
 # IDE / Editor
 .vscode/
@@ -21,34 +24,20 @@ __pycache__/
 *.swp
 *.swo
 
-# Project specific
+# Project-specific generated data
 data/
 models/
 uploads/
 temp/
 *.log
 
-# Node (just in case)
+# Node
 node_modules/
-package-lock.json
 
 # OS generated files
 .DS_Store
-.DS_Store?
 ._*
 .Spotlight-V100
 .Trashes
 ehthumbs.db
 Thumbs.db
-__pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-secrets.json
-__pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-secrets.json

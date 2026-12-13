@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import cv2
 import yaml
 import numpy as np
@@ -82,6 +83,7 @@ def create_effnet_dataset(yolo_dataset_path, output_path):
                 cv2.imwrite(os.path.join(output_split_path, cls_name, crop_name), crop)
 
 if __name__ == "__main__":
-    yolo_path = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\Coffee Fruit Maturity ---.v1i.yolov8"
-    output_path = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\classification_dataset"
+    project_root = Path(__file__).resolve().parent.parent
+    yolo_path = project_root / "datasets" / "detection"
+    output_path = project_root / "datasets" / "classification"
     create_effnet_dataset(yolo_path, output_path)

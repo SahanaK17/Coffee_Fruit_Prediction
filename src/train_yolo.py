@@ -1,5 +1,6 @@
 from ultralytics import YOLO
 import os
+from pathlib import Path
 
 def train_yolo(data_yaml, output_dir, epochs=50, imgsz=640):
     os.makedirs(output_dir, exist_ok=True)
@@ -25,6 +26,8 @@ def train_yolo(data_yaml, output_dir, epochs=50, imgsz=640):
     model.export(format="onnx")
 
 if __name__ == "__main__":
-    data_yaml = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\Coffee Fruit Maturity ---.v1i.yolov8\data.yaml"
-    output_dir = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\models\yolo"
-    train_yolo(data_yaml, output_dir, epochs=50)
+    project_root = Path(__file__).resolve().parent.parent
+    dataset_dir = project_root / "datasets" / "detection"
+    data_yaml = dataset_dir / "data.yaml"
+    output_dir = project_root / "models" / "yolo"
+    train_yolo(str(data_yaml), str(output_dir), epochs=50)

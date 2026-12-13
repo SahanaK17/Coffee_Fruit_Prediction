@@ -44,7 +44,7 @@ from src.soil_service import (
 
 
 # ===== CONFIGURATION =====
-DATA_DIR = PROJECT_ROOT / "classification_dataset"
+DATA_DIR = PROJECT_ROOT / "datasets" / "classification"
 OUTPUT_DIR = PROJECT_ROOT / "models" / "soil_fusion"
 EFFNET_WEIGHTS = PROJECT_ROOT / "models" / "effnet" / "effnet" / "best.pth"
 LOCATION_META = PROJECT_ROOT / "data" / "location_metadata.csv"

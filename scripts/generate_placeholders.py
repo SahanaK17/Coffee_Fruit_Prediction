@@ -2,7 +2,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 
-OUTPUT_DIR = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\models\effnet"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTPUT_DIR = os.path.join(PROJECT_ROOT, "models", "effnet")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # 1. Training Curves (Placeholder)

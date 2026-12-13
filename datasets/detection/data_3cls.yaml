@@ -1,0 +1,15 @@
+names:
+- Unripe
+- Ripe
+- Overripe
+nc: 3
+path: .
+roboflow:
+  license: CC BY 4.0
+  project: coffee-fruit-maturity-befkg
+  url: https://universe.roboflow.com/ciencia-cafeto/coffee-fruit-maturity-befkg/dataset/1
+  version: 1
+  workspace: ciencia-cafeto
+test: test/images
+train: train/images
+val: valid/images

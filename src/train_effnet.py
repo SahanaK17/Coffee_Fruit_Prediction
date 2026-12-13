@@ -5,6 +5,7 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 import matplotlib.pyplot as plt
 import os
+from pathlib import Path
 import time
 import copy
 from sklearn.metrics import classification_report, confusion_matrix
@@ -177,6 +178,7 @@ def evaluate_model(model, dataloader, class_names, device, output_dir):
     plt.close()
 
 if __name__ == "__main__":
-    data_dir = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\classification_dataset"
-    output_dir = r"c:\Users\hp\OneDrive\projects\Coffee-prediction\models\effnet"
+    project_root = Path(__file__).resolve().parent.parent
+    data_dir = project_root / "datasets" / "classification"
+    output_dir = project_root / "models" / "effnet"
     train_efficientnet(data_dir, output_dir, num_epochs=10)
