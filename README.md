@@ -1,150 +1,520 @@
+# CoffeeAI — Intelligent Coffee Fruit Maturity, Yield & Environmental Analysis
 
-# CoffeeAI: Hybrid Deep Learning for Coffee Fruit Maturity Prediction
+![CoffeeAI Project Banner](docs/images/coffee-ai-banner.webp)
 
-![CoffeeAI project banner](docs/images/coffee-ai-banner.webp)
+**An AI-powered coffee analysis system combining computer vision, machine learning, environmental data, and explainable decision support.**
 
-*AI-generated project banner. The application screenshots below show project visuals.*
+CoffeeAI is a research-oriented application designed to support coffee fruit maturity assessment and yield estimation. It combines YOLO-based fruit detection, EfficientNet-B0 image classification, hybrid inference, XGBoost-based yield regression, soil and weather data integration, and rule-based crop-health insights.
 
-## 🎓 Overview
-
-CoffeeAI is a research-oriented coffee fruit maturity prediction system that combines **YOLOv11 object detection** and **EfficientNet-B0 image classification** through a configurable hybrid inference pipeline.
-
-The system is designed to support coffee fruit maturity grading through image validation, model inference, confidence fusion, and prediction analytics.
-
-### Key Features
-
-- **Three prediction modes:** YOLO-only, EfficientNet-only, and Hybrid.
-- **Image validation:** File type, size, and image-corruption checks.
-- **QA gate:** Uses YOLO detections to determine whether an image can proceed through the pipeline.
-- **Hybrid inference:** Combines detection-based and classification-based predictions using weighted fusion.
-- **Prediction history:** Supports storing predictions that pass the QA stage.
-- **Analytics interface:** Provides views for model metrics and prediction analysis.
-- **Interactive frontend:** Includes prediction, analytics, and pipeline pages.
-
-> **Project scope:** This repository presents a research prototype. Its performance, robustness, and deployment readiness should be established through reproducible evaluation and testing.
+The project provides a FastAPI backend and an interactive frontend for image-based predictions, analytical reporting, and environmental decision support.
 
 ---
 
-## 🧠 System Architecture
+## 1. Project Overview
 
-### Multi-Stage Pipeline
+CoffeeAI brings together multiple AI and data-processing components into one application.
 
-```text
-Image Upload
-     ↓
-Input Validation
-     ↓
-YOLO-Based QA Gate
-     ↓
-Prediction Mode Selection
-     ↓
-Model Inference
-     ↓
-Hybrid Fusion (when selected)
-     ↓
-Prediction Result and Storage
+### Core Capabilities
+
+| Module | Functionality |
+|---|---|
+| Fruit Detection | Detects coffee fruits using YOLO |
+| Maturity Classification | Classifies coffee fruit maturity using EfficientNet-B0 |
+| Hybrid Prediction | Combines detection and classification scores |
+| Image Quality Assessment | Validates images before prediction |
+| Yield Estimation | Estimates coffee yield using an XGBoost regression model |
+| Soil Analysis | Integrates location-based soil information |
+| Weather Analysis | Retrieves environmental features with a fallback mechanism |
+| Root-Health Insights | Identifies possible soil and weather-related stress factors |
+| Prediction Analytics | Maintains prediction history and analytical views |
+| API & Reporting | Provides prediction, comparison, QA, and export endpoints |
+
+**Project scope:** CoffeeAI is an academic research prototype. Its predictions and recommendations should be treated as decision-support outputs, not as validated agricultural measurements or professional agronomic diagnoses.
+
+---
+
+## 2. System Architecture
+
+CoffeeAI contains two connected analytical workflows: maturity assessment and environmental yield analysis.
+
+### A. Maturity Prediction Workflow
+
+```mermaid
+flowchart TD
+    A[Coffee Fruit Image] --> B[Image Validation]
+    B --> C[YOLO-Based QA Gate]
+    C --> D{Prediction Mode}
+    D --> E[YOLO Detection]
+    D --> F[EfficientNet Classification]
+    D --> G[Hybrid Inference]
+    E --> H[Prediction Result]
+    F --> H
+    G --> H
+    H --> I[Prediction History]
+    I --> J[Analytics Dashboard]
 ```
 
-### Stage 1: Input Validation
+### B. Yield and Environmental Analysis Workflow
 
-The pipeline is designed to support:
+```mermaid
+flowchart TD
+    A[Coffee Fruit Image and Location] --> B[YOLO Fruit Detection]
+    B --> C[Visual Feature Extraction]
+    C --> D[Weather Feature Retrieval]
+    C --> E[Soil Data Retrieval]
+    D --> F[Feature Engineering]
+    E --> F
+    F --> G[XGBoost Yield Estimation]
+    E --> H[Soil Quality Adjustment]
+    G --> H
+    H --> I[Estimated Yield]
+    I --> J[Prediction Confidence Heuristic]
+    I --> K[Yield and Profit Indicators]
+    E --> L[Root Health Analysis]
+    D --> L
+    C --> L
+    L --> M[Insights and Recommendations]
+```
 
-- JPG, PNG, and WEBP images.
-- WEBP-to-PNG conversion.
-- Image size validation with a configured limit of less than 10 MB.
-- Corrupted-image detection.
+The environmental workflow combines image-derived features with soil and weather context. Soil quality is applied as a separate adjustment to the base yield estimate.
 
-### Stage 2: QA Gate
+---
 
-YOLO is used as an initial image-validation gate.
+## 3. Coffee Fruit Maturity Prediction
 
-The documented criteria include:
+CoffeeAI supports three prediction modes.
 
-- At least one detection with confidence ≥ 0.25.
-- A valid detected bounding-box area ≥ 100 pixels².
+### YOLO-Only Prediction
 
-Images that fail the QA gate should not proceed to the prediction stage or be stored as successful predictions.
+- Detects coffee fruits in uploaded images.
+- Identifies fruit maturity classes.
+- Uses detected fruit predictions to determine the overall maturity result.
+- Provides object-level bounding boxes and detection information.
 
-*These thresholds are configurable and should be validated against representative coffee-fruit and non-coffee images.*
+### EfficientNet-B0 Classification
 
-### Stage 3: Prediction Modes
+- Uses an EfficientNet-B0 image-classification model.
+- Classifies the uploaded image into maturity categories.
+- Produces class probabilities and a predicted maturity label.
+- Provides whole-image classification rather than object-level fruit localization.
 
-#### 🟢 Mode A: YOLO Only
+### Hybrid Prediction
 
-- Detects coffee fruits and predicts their classes.
-- Uses majority voting across detected fruits.
-- Calculates the final class confidence from the majority class detections.
-- Provides bounding boxes and a final maturity label.
+The hybrid workflow combines YOLO fruit detection with EfficientNet-B0 classification.
 
-#### 🔵 Mode B: EfficientNet-B0 Only
+1. YOLO detects individual fruits.
+2. Detected fruit regions are extracted.
+3. EfficientNet-B0 classifies the extracted regions.
+4. Model scores are combined through weighted fusion.
+5. The resulting scores are used to determine the maturity prediction.
 
-- Classifies the uploaded image as a whole.
-- Uses the model's softmax probabilities.
-- Returns a class label and confidence.
-- Does not provide object-level fruit detections.
-
-#### 🟣 Mode C: Hybrid
-
-The hybrid pipeline combines YOLO detections with EfficientNet-B0 classification.
-
-1. YOLO detects fruits in the image.
-2. Detected fruit regions are cropped.
-3. EfficientNet-B0 classifies the extracted crops.
-4. The corresponding model scores are combined using weighted fusion.
-5. Fused predictions are used to determine the final maturity label.
-
-**Fusion formula**
+**Configured fusion formula:**
 
 \[
 P_{\text{fused}} =
-\alpha P_{\text{EfficientNet}} +
-(1-\alpha)P_{\text{YOLO}}
+0.65P_{\text{EfficientNet}} +
+0.35P_{\text{YOLO}}
 \]
 
-Where:
+The configured EfficientNet weight is 0.65, while the YOLO weight is 0.35.
 
-- \(\alpha = 0.65\)
-- EfficientNet-B0 weight: 0.65
-- YOLO weight: 0.35
+The fusion configuration describes the implemented approach; it does not independently establish that hybrid inference is more accurate than either individual model.
 
-The formula describes the configured fusion approach. Its effectiveness depends on how the model scores are aligned, calibrated, and evaluated.
+### Prediction Mode Comparison
 
----
-
-## 📊 Comparing the Prediction Modes
-
-| Capability | YOLO Only | EfficientNet-B0 Only | Hybrid |
-|---|---|---|---|
-| Object detection | Yes | No | Yes |
+| Capability | YOLO | EfficientNet-B0 | Hybrid |
+|---|---:|---:|---:|
+| Fruit detection | Yes | No | Yes |
 | Whole-image classification | No | Yes | No |
-| Crop-level classification | No | No | Yes |
+| Fruit-crop classification | No | No | Yes |
 | Uses both models | No | No | Yes |
-| Weighted fusion | No | No | Yes |
-| Object-level bounding boxes | Yes | No | Yes |
+| Weighted score fusion | No | No | Yes |
+| Bounding-box output | Yes | No | Yes |
 
-The hybrid mode combines detection and crop classification. Whether it improves accuracy, minority-class performance, or false-positive rates must be established through evaluation rather than assumed from the architecture alone.
+### Image Quality Assessment
 
-![Comparison of yield prediction approaches](docs/images/Comparision_yield_prediction.webp)
+The application includes an initial QA stage intended to prevent unsuitable images from proceeding through the prediction workflow.
+
+Documented validation criteria include:
+
+- Supported image formats and image-corruption checks.
+- File-size validation.
+- YOLO-based fruit detection.
+- Detection-confidence and bounding-box-area thresholds.
+
+The documented QA thresholds are configurable and should be evaluated against representative valid and invalid images.
 
 ---
 
-## 🚀 Getting Started
+## 4. Model Evaluation — Maturity Classification
+
+The following results are taken from the model evaluation reports present in the repository.
+
+### EfficientNet-B0
+
+
+**Verified classification report**
+
+| Class | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Unripe | 0.92 | 0.88 | 0.90 | 57 |
+| Ripe | 0.86 | 0.87 | 0.86 | 52 |
+| Overripe | 0.94 | 0.96 | 0.95 | 51 |
+| **Macro Average** | **0.91** | **0.90** | **0.90** | **160** |
+| **Weighted Average** | **0.91** | **0.91** | **0.91** | **160** |
+
+**Test accuracy: 91%**
+
+The evaluation report contains 160 test samples. The class-wise results indicate relatively balanced performance across the three maturity categories.
+
+### Soil-Fusion Classifier
+
+The repository also contains a separate soil-fusion classification evaluation.
+
+| Class | Precision | Recall | F1-score | Support |
+|---|---:|---:|---:|---:|
+| Overripe | 0.00 | 0.00 | 0.00 | 3 |
+| Ripe | 0.18 | 1.00 | 0.31 | 4 |
+| Unripe | 0.95 | 0.68 | 0.80 | 57 |
+| **Macro Average** | **0.38** | **0.56** | **0.37** | **64** |
+| **Weighted Average** | **0.86** | **0.67** | **0.73** | **64** |
+
+**Test accuracy: 67.19%**
+
+The evaluation dataset is highly imbalanced, with only three Overripe and four Ripe samples. The model does not demonstrate reliable performance across all maturity classes, particularly for Overripe.
+
+These results should be interpreted in the context of the small and imbalanced test set.
+
+### Evaluation Assets
+
+The repository contains supporting model-evaluation artifacts, including:
+
+- Classification reports.
+- Confusion matrices.
+- Training curves.
+- Model comparison charts.
+
+These artifacts are useful for reviewing model behavior and identifying areas requiring further improvement.
+
+---
+
+## 5. Coffee Yield Estimation
+
+CoffeeAI includes a separate yield-estimation pipeline that combines visual, environmental, and soil-related information.
+
+### Processing Components
+
+**1. Fruit Detection**
+
+YOLO identifies coffee fruits in the uploaded image.
+
+**2. Visual Feature Extraction**
+
+The application derives image-related features, including fruit count and maturity-related information.
+
+**3. Weather Feature Retrieval**
+
+Weather features include:
+
+- Temperature.
+- Humidity.
+- Daily rainfall.
+- Rainfall over the previous 30 days.
+- Rainfall over the previous 90 days.
+- Average temperature over the previous 30 days.
+
+**4. Soil Data Integration**
+
+Location-based soil information is retrieved through SoilGrids integration.
+
+The soil-analysis workflow considers properties such as:
+
+- Soil pH.
+- Clay content.
+- Sand content.
+- Silt content.
+- Soil organic carbon.
+
+**5. Feature Engineering and Yield Regression**
+
+An XGBoost regression model estimates coffee yield using engineered visual and environmental features.
+
+**6. Soil Quality Adjustment**
+
+The application applies a separate soil-quality adjustment to the base yield estimate.
+
+The resulting yield is expressed in kilograms per hectare (kg/ha).
+
+### Yield Model Training
+
+The multimodal training script uses:
+
+- XGBoost regression.
+- 11 engineered input features.
+- An 80/20 training-test split.
+- Five-fold GridSearchCV.
+- R²-based hyperparameter selection.
+- Early stopping.
+- MAE, RMSE, and R² evaluation.
+
+**Important training-data disclosure:** The current multimodal training script generates a synthetic dataset of 1,500 samples using a mathematical yield-generation formula with added noise. Therefore, its training and test data are synthetic rather than independently measured coffee-farm harvest observations.
+
+The model's real-world predictive accuracy has not been established through farm-level validation. Numerical regression scores are not reported here because verified evaluation output values are not currently available.
+
+### Yield Feature Engineering
+
+The training script uses 11 features:
+
+1. Fruit count.
+2. Ripeness ratio.
+3. Temperature.
+4. Humidity.
+5. Rainfall over 30 days.
+6. Rainfall over 90 days.
+7. Interaction feature 1.
+8. Interaction feature 2.
+9. Interaction feature 3.
+10. Rainfall trend.
+11. Season.
+
+The runtime pipeline also constructs a soil-index feature. The trained regression model uses the first 11 features, while soil quality is applied separately as an adjustment to the predicted base yield.
+
+---
+
+## 6. Soil, Weather and Crop-Health Analysis
+
+### Soil Data Integration
+
+CoffeeAI integrates location-based soil information to provide additional context for yield estimation and crop-health analysis.
+
+The soil-processing workflow considers:
+
+- pH.
+- Clay.
+- Sand.
+- Silt.
+- Soil organic carbon.
+
+Fallback values are used when soil information is unavailable. Consequently, soil-related outputs should be interpreted with awareness of the availability and quality of the underlying data.
+
+### Weather Integration
+
+The weather service supports OpenWeatherMap integration through an API key.
+
+When configured and available, the service retrieves weather information through the external API.
+
+When the API key is missing or a retrieval fails, the application can use deterministic simulated weather values based on location and date.
+
+**Important:** Simulated fallback values are not live weather observations or verified historical measurements. Their use should be distinguished from actual API-retrieved data when interpreting predictions.
+
+### Root-Health Insights
+
+The application includes rule-based analysis of soil, weather, and visual features to identify possible crop stress factors.
+
+The analysis considers factors such as:
+
+- Soil pH.
+- Soil organic carbon.
+- Soil texture.
+- Weather conditions.
+- Visual crop characteristics.
+
+### Dynamic Recommendations
+
+The insight-generation components evaluate environmental and visual conditions to produce possible stress indicators and recommendations.
+
+Examples include:
+
+- Soil-condition improvement.
+- Organic matter management.
+- Mulching.
+- Irrigation considerations.
+- Drainage improvement.
+- Soil pH management.
+
+These outputs are heuristic decision-support recommendations. They are not independently validated diagnoses of plant diseases or root conditions.
+
+![Environmental Data Integration](docs/images/environmental-data.webp)
+
+---
+
+## 7. Yield and Maturity Analytics
+
+CoffeeAI includes prediction history, analytical endpoints, and reporting capabilities.
+
+The application supports:
+
+- Prediction history retrieval.
+- Dashboard statistics.
+- Model comparison.
+- Analytics retrieval.
+- CSV export.
+- Prediction reporting.
+- QA checks.
+
+The frontend provides separate prediction and analytics experiences, while the backend exposes the corresponding API functionality.
+
+### Application Screenshots
+
+**Maturity Prediction**
+
+![CoffeeAI maturity prediction interface](docs/images/maturity_prediction.webp)
+
+**Yield Prediction**
+
+![CoffeeAI yield prediction interface](docs/images/yield_prediction.webp)
+
+**Model Comparison**
+
+![CoffeeAI model and yield comparison](docs/images/Comparision_yield_prediction.webp)
+
+**Backend API Endpoints**
+
+![CoffeeAI backend API endpoints](docs/images/Backend_endpoints.webp)
+
+---
+
+## 8. Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Computer Vision | OpenCV |
+| Object Detection | Ultralytics YOLO |
+| Image Classification | EfficientNet-B0, PyTorch |
+| Machine Learning | Scikit-learn, XGBoost |
+| Data Processing | NumPy, Pandas |
+| Backend | FastAPI, Uvicorn |
+| Environmental Data | OpenWeatherMap, SoilGrids integration |
+| Model Persistence | Joblib, PyTorch model weights |
+| Frontend | HTML, CSS, JavaScript |
+| Visualization | Matplotlib, Seaborn |
+| API Communication | REST, JSON, multipart form-data |
+
+---
+
+## 9. API Endpoints
+
+CoffeeAI exposes REST endpoints through its FastAPI backend.
+
+### Health and Analytics
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Backend health check |
+| GET | `/analytics` | Retrieve analytical information |
+| GET | `/dashboard-stats` | Retrieve dashboard statistics |
+| GET | `/data/history` | Retrieve prediction history |
+| GET | `/data/export/csv` | Export prediction data |
+
+### Prediction and QA
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/qa/check` | Image quality assessment |
+| POST | `/predict/yolo` | YOLO-based prediction |
+| POST | `/predict/effnet` | EfficientNet-based prediction |
+| POST | `/predict/hybrid` | Hybrid maturity prediction |
+| POST | `/predict/yield` | Coffee yield estimation |
+| POST | `/predict/compare` | Compare prediction approaches |
+| POST | `/predict/report` | Generate prediction report |
+| POST | `/predict-maturity` | Maturity prediction alias |
+| POST | `/predict-yield` | Yield prediction alias |
+
+API request and response fields depend on the corresponding endpoint implementation.
+
+### Interactive API Documentation
+
+Once the backend is running, open:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+---
+
+## 10. Project Structure
+
+```text
+Coffee-prediction-clean/
+│
+├── main.py
+├── database.py
+├── requirements.txt
+├── README.md
+│
+├── src/
+│   ├── inference.py
+│   ├── maturity_module.py
+│   ├── yield_module.py
+│   ├── soil_fusion_model.py
+│   ├── soil_service.py
+│   ├── weather_service.py
+│   ├── root_health_explainer.py
+│   ├── yield_explainer.py
+│   ├── dynamic_explainer.py
+│   ├── comparative_explainer.py
+│   ├── analytics_service.py
+│   ├── batch_service.py
+│   └── csv_storage.py
+│
+├── frontend/
+│
+├── models/
+│   ├── yolo/
+│   │   └── best.pt
+│   ├── effnet/
+│   │   ├── classification_report.txt
+│   │   ├── confusion_matrix.png
+│   │   ├── training_curves.png
+│   │   └── effnet/
+│   │       └── best.pth
+│   ├── soil_fusion/
+│   │   ├── classification_report.txt
+│   │   ├── comparison_chart.png
+│   │   ├── comparison_report.json
+│   │   ├── confusion_matrix.png
+│   │   └── soil_fusion_best.pth
+│   └── yield/
+│       ├── feature_names.joblib
+│       └── yield_model.joblib
+│
+├── data/
+│
+├── docs/
+│   └── images/
+│       ├── coffee-ai-banner.webp
+│       ├── Backend_endpoints.webp
+│       ├── Comparision_yield_prediction.webp
+│       ├── environmental-data.webp
+│       ├── maturity_prediction.webp
+│       └── yield_prediction.webp
+│
+├── train_yield_model.py
+└── train_multimodal_yield.py
+```
+
+This is a high-level representation of the relevant application and model assets. Additional datasets, configuration files, and supporting modules are present in the repository.
+
+---
+
+## 11. Getting Started
 
 ### Prerequisites
 
-- Python installed and available on your PATH.
+- Python 3.11 recommended.
 - Git.
-- The project dependencies listed in `requirements.txt`.
-- Trained model weights at the paths expected by the application.
+- A compatible Python environment.
+- Required model weights and datasets, where applicable.
+- An OpenWeatherMap API key for live weather integration.
 
-### 1. Clone the Repository
+### Step 1 — Clone the Repository
 
 ```bash
-git clone https://github.com/SahanaK17/Coffee-prediction.git
-cd Coffee-prediction
+git clone https://github.com/SahanaK17/Coffee_Fruit_Prediction.git
+cd Coffee_Fruit_Prediction
 ```
 
-### 2. Create a Virtual Environment
+### Step 2 — Create a Virtual Environment
 
 **Windows**
 
@@ -160,372 +530,160 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### Step 3 — Install Dependencies
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Verify Model Files
+Some dependencies, particularly PyTorch and OpenCV, may require environment-specific installation adjustments.
 
-The application expects trained weights at the configured locations. The documented layout is:
+### Step 4 — Configure Weather Integration
+
+For live weather retrieval, configure the OpenWeatherMap API key using the environment variable:
+
+```text
+OPENWEATHERMAP_API_KEY=your_api_key
+```
+
+The weather service supports fallback behavior when the external API is unavailable.
+
+Do not commit API keys or other secrets to GitHub.
+
+### Step 5 — Verify Model Files
+
+Check that the required trained model files are present:
 
 ```text
 models/
 ├── yolo/
 │   └── best.pt
-└── effnet/
-    └── effnet/
-        └── best.pth
+├── effnet/
+│   └── effnet/
+│       └── best.pth
+├── soil_fusion/
+│   └── soil_fusion_best.pth
+└── yield/
+    ├── yield_model.joblib
+    └── feature_names.joblib
 ```
 
-Check the actual model paths in the application configuration before starting the backend. Model weights may need to be obtained or trained separately.
+Model paths and availability should be checked against the application's configuration before running predictions.
 
-### 5. Start the Backend
+### Step 6 — Start the Backend
 
-From the directory containing `main.py`:
+From the project root:
 
 ```bash
 python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The backend should be available at:
-
-`http://127.0.0.1:8000`
-
-Use `--reload` for local development, not as a production server configuration.
-
-### 6. Open the Frontend
-
-You can open `frontend/index.html` in a browser, or serve the frontend locally:
-
-```bash
-cd frontend
-python -m http.server 5500
-```
-
-Open:
-
-`http://127.0.0.1:5500`
-
-If the frontend cannot connect to the backend, check the API base URL in `frontend/index.js` and ensure it matches the backend address.
-
----
-
-## 📡 API Endpoints
-
-The documented API routes are listed below. Availability and request/response details should be confirmed against the current backend implementation.
-
-![CoffeeAI backend API endpoints](docs/images/Backend_endpoints.webp)
-
-### Health Check
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Check service status and model availability |
-
-### Prediction
-
-| Method | Endpoint | Mode |
-|---|---|---|
-| POST | `/predict/yolo` | YOLO-only inference |
-| POST | `/predict/effnet` | EfficientNet-B0 inference |
-| POST | `/predict/hybrid` | Hybrid inference |
-
-**Request format:** Multipart form-data containing an image file, subject to the backend's actual request schema.
-
-An illustrative response may contain fields such as:
-
-```json
-{
-  "qa_pass": true,
-  "qa_message": "QA Pass: Valid coffee fruit image",
-  "mode": "Hybrid",
-  "final_label": "Ripe",
-  "final_confidence": 0.87,
-  "fruits_detected": 12,
-  "distribution": {
-    "Unripe": 3,
-    "Ripe": 7,
-    "Overripe": 2
-  },
-  "annotated_image": "base64_encoded_image...",
-  "fusion_alpha": 0.65
-}
-```
-
-*The values above are illustrative examples, not measured results. The actual response schema and confidence interpretation depend on the backend implementation.*
-
-### Analytics and History
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/analytics` | Retrieve analytics data |
-| GET | `/data/history` | Retrieve stored prediction history |
-
-The exact contents of analytics responses depend on the available training metrics and application data.
-
----
-
-## 🔬 Frontend Features
-
-### 1. Predict Page
-
-![Coffee fruit maturity prediction interface](docs/images/maturity_prediction.webp)
-
-The prediction interface is designed to provide:
-
-- Selection between YOLO, EfficientNet-B0, and Hybrid modes.
-- Image upload through drag-and-drop or file selection.
-- QA feedback for images that fail validation.
-- A final maturity label and confidence value.
-- Fruit detection counts and class distributions when supported by the selected mode.
-- An annotated image for download when provided by the backend.
-
-### 2. Analytics Page
-
-![CoffeeAI yield prediction dashboard](docs/images/yield_prediction.webp)
-
-The analytics interface is intended to present:
-
-- Training and validation curves.
-- Confusion matrices.
-- Model comparison information.
-- Prediction-related analytics.
-
-The presence of a chart does not by itself establish that its data are real evaluation results. Confirm whether each visualization uses trained-model metrics, actual prediction history, or placeholder data.
-
-### 3. Pipeline Page
-
-The pipeline page explains the system's processing stages, including:
-
-- Input validation.
-- The YOLO-based QA gate.
-- The three prediction modes.
-- The weighted-fusion formula.
-- The research motivation behind the combined architecture.
-
----
-
-## 📁 Project Structure
-
-The documented project structure is shown below. Exact paths may vary with the current repository contents.
+Backend address:
 
 ```text
-Coffee-prediction/
-├── main.py
-├── requirements.txt
-├── README.md
-├── src/
-│   ├── __init__.py
-│   ├── inference.py
-│   ├── train_yolo.py
-│   ├── train_effnet.py
-│   └── dataset_utils.py
-├── frontend/
-│   ├── index.html
-│   ├── index.css
-│   └── index.js
-├── models/
-│   ├── yolo/
-│   │   └── best.pt
-│   └── effnet/
-│       └── effnet/
-│           └── best.pth
-├── data/
-│   └── predictions_history.json
-├── docs/
-│   └── images/
-└── Coffee Fruit Maturity ---.v1i.yolov8/
-    ├── train/
-    ├── valid/
-    ├── test/
-    └── data.yaml
+http://127.0.0.1:8000
 ```
 
-*This is a documentation example, not a guarantee that every listed file or directory is present in every checkout.*
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Use the reload option for local development rather than production deployment.
+
+### Step 7 — Open the Frontend
+
+The frontend is located in the `frontend/` directory.
+
+Follow the frontend's existing entry point and API configuration to launch the interface. Ensure the configured API base URL points to the running backend.
 
 ---
 
-## 🎯 Research Highlights
+## 12. Limitations and Future Improvements
 
-### 1. QA-Gated Inference
+CoffeeAI is a research prototype, and several areas require further validation.
 
-**Motivation:** Image-classification models can produce predictions for images outside their intended domain.
+### Current Limitations
 
-**Approach:** Use YOLO detections as an initial gate before proceeding to the selected prediction mode.
+- The yield regression training script currently generates synthetic training data rather than using independently measured farm-level harvest records.
+- Yield-model performance requires evaluation against real agricultural observations.
+- The soil-fusion classification report shows limited minority-class performance and a small, imbalanced test set.
+- Live weather retrieval depends on API availability and configuration; simulated fallback values may be used.
+- Soil-data availability and fallback values can influence environmental analysis.
+- Root-health insights and recommendations are based on heuristic rules rather than independently validated agronomic diagnoses.
+- Hybrid prediction performance should be evaluated against both individual models using the same held-out dataset.
+- Confidence and prediction-quality indicators should not be interpreted as calibrated probabilities without calibration testing.
 
-**Evaluation needed:** Test the gate on both valid coffee-fruit images and representative irrelevant images. Measure false acceptance and false rejection rates.
+### Future Improvements
 
-### 2. Weighted Confidence Fusion
-
-**Motivation:** Object detection and image classification provide different forms of evidence.
-
-**Approach:** Combine the corresponding model scores using a configurable fusion weight.
-
-**Evaluation needed:** Compare each individual model with the hybrid model on the same held-out dataset and investigate whether the resulting scores are calibrated.
-
-### 3. Detection and Crop Classification
-
-**Motivation:** A whole-image classifier and an object detector provide different information about an image.
-
-**Approach:** Use YOLO to locate fruits and EfficientNet-B0 to classify extracted fruit crops in hybrid mode.
-
-**Evaluation needed:** Measure per-class performance, especially for underrepresented maturity classes, and document the test methodology.
-
-### 4. Environmental Data Context
-
-![Environmental data integration](docs/images/environmental-data.webp)
-
-The project includes an environmental-data visual. Any weather or soil-data integration should be documented with its actual data sources, API behavior, and role in prediction. Do not interpret environmental information as a model input unless the implemented pipeline uses it.
+- Train and evaluate yield models using real coffee-farm datasets.
+- Improve minority-class maturity classification.
+- Evaluate YOLO, EfficientNet, and hybrid prediction on identical test samples.
+- Calibrate prediction confidence scores.
+- Improve soil and weather data reliability.
+- Validate crop-health recommendations with agricultural domain experts.
+- Add reproducible evaluation reports and experiment tracking.
+- Improve deployment, monitoring, and automated testing.
 
 ---
 
-## 📈 Model Evaluation
+## 13. Research and Project Context
 
-The architecture is designed to combine object detection and image classification, but its actual performance must be measured.
+CoffeeAI explores how computer vision and environmental data can be combined to support coffee fruit maturity assessment and yield-related analysis.
 
-No accuracy, precision, recall, or F1-score values are claimed here without verified evaluation evidence.
+The project brings together:
 
-For a reproducible evaluation:
+- Object detection and image classification.
+- Hybrid model inference.
+- Image-based feature extraction.
+- Environmental data retrieval.
+- Soil-quality analysis.
+- Machine-learning-based yield estimation.
+- Explainable, rule-based decision support.
+- REST API development and analytical reporting.
 
-1. Define the dataset and maturity classes.
-2. Separate training, validation, and test data appropriately.
-3. Evaluate YOLO-only, EfficientNet-only, and Hybrid modes on comparable test examples.
-4. Report accuracy, precision, recall, and F1-score, including per-class results where appropriate.
-5. Include a confusion matrix and explain the averaging method used for classification metrics.
-6. Document dataset size, class distribution, model configuration, and evaluation procedure.
-7. Check whether confidence scores are calibrated before describing them as calibrated.
-
-Add the measured results and supporting methodology here once the evaluation has been completed.
-
----
-
-## 🛠️ Training the Models
-
-The repository documentation lists the following training scripts. Review their configuration and dataset paths before executing them.
-
-### Train YOLO
-
-```bash
-python src/train_yolo.py
-```
-
-### Prepare the EfficientNet Dataset
-
-```bash
-python src/dataset_utils.py
-```
-
-### Train EfficientNet-B0
-
-```bash
-python src/train_effnet.py
-```
-
-Training requires the expected datasets, dependencies, and configurations. Running a script does not guarantee that a valid model will be produced; verify the generated weights and evaluate them before using them for reported results.
+The emphasis is on integrating multiple AI and software-engineering components into a unified application while documenting the limitations of the current models and datasets.
 
 ---
 
-## ⚙️ Configuration
+## 14. Citation
 
-The documented inference parameters include:
-
-| Parameter | Documented value | Purpose |
-|---|---:|---|
-| `qa_min_confidence` | `0.25` | Minimum detection confidence for the QA gate |
-| `qa_min_box_area` | `100` | Minimum bounding-box area in pixels² |
-| `fusion_alpha` | `0.65` | EfficientNet-B0 weight in weighted fusion |
-
-Check `src/inference.py` for the current parameter names, defaults, and validation logic.
-
----
-
-## 🐛 Troubleshooting
-
-### Backend Will Not Start
-
-Install or verify the required dependencies:
-
-```bash
-pip install fastapi uvicorn python-multipart
-```
-
-Then start the backend from the directory containing `main.py`:
-
-```bash
-python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Check the terminal output for missing packages, incorrect working directories, and configuration errors.
-
-### Models Will Not Load
-
-- Verify that the trained weights exist.
-- Check the model paths configured in `main.py`.
-- Confirm that the installed model libraries are compatible with the saved weights.
-- Review the backend error message for the specific loading failure.
-
-### QA Gate Always Fails
-
-- Confirm that the image contains coffee fruits.
-- Check the detector's class labels and confidence values.
-- Verify that the configured confidence and bounding-box thresholds are appropriate.
-- Evaluate the gate using representative valid and invalid images before changing thresholds.
-
-### Analytics Charts Are Empty
-
-- Confirm that the backend returns the data expected by the frontend.
-- Check whether training metrics have actually been generated.
-- Inspect browser developer tools for API errors.
-- Verify whether a chart is configured to use real metrics or placeholder data.
-
----
-
-## 📝 Citation
-
-If you use this system in research, cite the repository with its actual author, publication year, and permanent URL.
-
-A BibTeX template is provided below. Replace the placeholders with verified details before publication.
+If referencing this implementation in academic work, use the repository URL and verify the citation details against the version being cited.
 
 ```bibtex
 @software{coffeeai,
-  title = {CoffeeAI: Hybrid Deep Learning for Coffee Fruit Maturity Prediction},
+  title = {CoffeeAI: Coffee Fruit Maturity and Yield Analysis},
   author = {Sahana K},
   year = {2026},
-  url = {https://github.com/SahanaK17/Coffee-prediction}
+  url = {https://github.com/SahanaK17/Coffee_Fruit_Prediction}
 }
 ```
 
-If a related paper or published research work directly informs this implementation, cite that publication separately with its verified bibliographic details.
-
 ---
 
-## 📄 License
+## 15. Acknowledgements
 
-This project is intended for educational and research purposes.
+- **Ultralytics** — YOLO object-detection framework.
+- **EfficientNet** — Efficient convolutional neural network architecture.
+- **PyTorch** — Deep-learning framework.
+- **Scikit-learn** — Machine-learning utilities and evaluation.
+- **XGBoost** — Gradient-boosting framework.
+- **FastAPI** — Backend API framework.
+- **OpenWeatherMap** — Weather data integration.
+- **SoilGrids** — Soil information source.
 
-Check the repository for an existing license file before distributing or reusing the code. If no license is present, clarify the intended reuse terms before treating the project as open source.
-
----
-
-## 🙏 Acknowledgments
-
-- **Ultralytics YOLO:** Object-detection framework.
-- **EfficientNet:** Image-classification architecture introduced by Google Research.
-- **Coffee fruit maturity dataset:** Roboflow dataset referenced in the project documentation.
-
-Dataset attribution, license, and usage conditions should follow the original dataset's terms.
+Dataset attribution and usage must follow the original dataset providers' licensing and citation requirements.
 
 ---
-
-## 📞 Support
-
-For questions, bugs, or suggestions, open an issue in the [Coffee-prediction GitHub repository](https://github.com/SahanaK17/Coffee-prediction).
 
 ## Project Status
 
-**Research prototype — coffee fruit maturity prediction.**
+**Research prototype — AI-based coffee fruit maturity and yield analysis.**
 
-The repository documents a multi-model inference pipeline and supporting frontend. Model performance, robustness, security, and production readiness require appropriate validation and testing before deployment.
+CoffeeAI integrates computer vision, machine learning, environmental data processing, and API-based application development into a unified research project.
+
+The current implementation demonstrates the integration of these components. Further real-world validation is required before treating its predictions or recommendations as production-ready agricultural outputs.
+
+**Repository:** https://github.com/SahanaK17/Coffee_Fruit_Prediction
